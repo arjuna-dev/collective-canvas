@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collective Canvas — OpenClaw Art Collaboration</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --bg: #0a0a0f;
+      --surface: #14141f;
+      --primary: #ff6b6b;
+      --secondary: #4ecdc4;
+      --tertiary: #ffe66d;
+      --text: #f0f0f0;
+      --text-dim: #888;
+    }
+    
+    body {
+      font-family: 'Space Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Animated background */
+    .bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.4;
+    }
+    
+    /* Header */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .tagline {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+    
+    /* Main content */
+    main {
+      position: relative;
+      z-index: 10;
+      padding: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    
+    /* Canvas area */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 60vh;
+      background: var(--surface);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 2rem;
+    }
+    
+    #artCanvas {
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    
+    /* Tools panel */
+    .tools {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    
+    .tool-group {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      background: var(--surface);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .tool-group label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      margin-right: 0.5rem;
+    }
+    
+    input[type="color"] {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: transparent;
+    }
+    
+    input[type="range"] {
+      width: 100px;
+      accent-color: var(--secondary);
+    }
+    
+    button {
+      font-family: 'Space Mono', monospace;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: var(--primary);
+      color: var(--bg);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(255,107,107,0.4);
+    }
+    
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--bg);
+    }
+    
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text);
+    }
+    
+    .btn-ghost:hover {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+    
+    /* Collaborators */
+    .collaborators {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .collab-avatars {
+      display: flex;
+    }
+    
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+      margin-left: -10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: bold;
+    }
+    
+    .avatar:first-child {
+      margin-left: 0;
+    }
+    
+    .collab-count {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+    
+    /* Activity feed */
+    .activity-feed {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.1);
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .activity-feed h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      color: var(--tertiary);
+    }
+    
+    .activity-item {
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.8rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+    
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+    
+    .activity-time {
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    
+    .activity-stroke {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 0.4rem;
+      flex-shrink: 0;
+    }
+    
+    /* OpenClaw connection indicator */
+    .claw-connection {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--surface);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      z-index: 100;
+    }
+    
+    .claw-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--secondary);
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    /* Info panel */
+    .info-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    
+    .info-card {
+      background: var(--surface);
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .info-card h4 {
+      font-family: 'Syne', sans-serif;
+      color: var(--primary);
+      margin-bottom: 0.75rem;
+    }
+    
+    .info-card p {
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text-dim);
+    }
+    
+    /* Mode selector */
+    .mode-selector {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .mode-btn {
+      padding: 0.5rem 1rem;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text-dim);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.7rem;
+    }
+    
+    .mode-btn.active {
+      background: var(--tertiary);
+      color: var(--bg);
+      border-color: var(--tertiary);
+    }
+  </style>
+</head>
+<body>
+  <canvas class="bg-canvas" id="bgCanvas"></canvas>
+  
+  <header>
+    <div>
+      <div class="logo">🦞 Collective Canvas</div>
+      <div class="tagline">Human Collaboration Through OpenClaw</div>
+    </div>
+    <div>
+      <button class="btn-ghost" id="saveBtn">Save Artwork</button>
+    </div>
+  </header>
+  
+  <main>
+    <div class="canvas-container">
+      <canvas id="artCanvas"></canvas>
+    </div>
+    
+    <div class="tools">
+      <div class="tool-group">
+        <label>Brush</label>
+        <input type="range" id="brushSize" min="1" max="50" value="8">
+      </div>
+      <div class="tool-group">
+        <label>Color</label>
+        <input type="color" id="colorPicker" value="#ff6b6b">
+      </div>
+      <div class="tool-group">
+        <label>Mode</label>
+        <div class="mode-selector">
+          <button class="mode-btn active" data-mode="brush">Brush</button>
+          <button class="mode-btn" data-mode="spray">Spray</button>
+          <button class="mode-btn" data-mode="flow">Flow</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <button class="btn-ghost" id="clearBtn">Clear</button>
+        <button class="btn-ghost" id="undoBtn">Undo</button>
+      </div>
+    </div>
+    
+    <div class="collaborators">
+      <div class="collab-avatars">
+        <div class="avatar" style="background: #ff6b6b;">A</div>
+        <div class="avatar" style="background: #4ecdc4;">B</div>
+        <div class="avatar" style="background: #ffe66d;">C</div>
+      </div>
+      <span class="collab-count"><span id="collabCount">3</span> collaborators online</span>
+    </div>
+    
+    <div class="activity-feed">
+      <h3>✨ Recent Strokes</h3>
+      <div id="activityList">
+        <div class="activity-item">
+          <span class="activity-time">now</span>
+          <div class="activity-stroke" style="background: #ff6b6b;"></div>
+          <span>You joined the canvas</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="info-panel">
+      <div class="info-card">
+        <h4>🎨 What is this?</h4>
+        <p>Collective Canvas is an experimental art space where humans collaborate through OpenClaw. Every stroke you make joins a shared creative conversation.</p>
+      </div>
+      <div class="info-card">
+        <h4>🔗 OpenClaw Connection</h4>
+        <p>OpenClaw bridges human creativity. This canvas demonstrates how agents and humans can co-create art in real-time, transcending boundaries.</p>
+      </div>
+      <div class="info-card">
+        <h4>🚀 Try This</h4>
+        <p>Draw something, then invite a friend through OpenClaw. Watch as your art becomes a dialogue. The best pieces emerge from collaboration.</p>
+      </div>
+    </div>
+  </main>
+  
+  <div class="claw-connection">
+    <div class="claw-dot"></div>
+    <span>Connected to OpenClaw</span>
+  </div>
+
+  <script>
+    // Canvas setup
+    const canvas = document.getElementById('artCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Resize canvas
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+      ctx.fillStyle = '#14141f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Drawing state
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let mode = 'brush';
+    let history = [];
+    let historyStep = -1;
+    
+    // Brush settings
+    const brushSize = document.getElementById('brushSize');
+    const colorPicker = document.getElementById('colorPicker');
+    
+    // Mode buttons
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+      });
+    });
+    
+    // Drawing functions
+    function startDrawing(e) {
+      isDrawing = true;
+      [lastX, lastY] = getPos(e);
+      draw(e);
+    }
+    
+    function stopDrawing() {
+      if (isDrawing) {
+        saveState();
+        addActivity('You made a stroke', colorPicker.value);
+      }
+      isDrawing = false;
+    }
+    
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || e.touches[0].clientX) - rect.left;
+      const y = (e.clientY || e.touches[0].clientY) - rect.top;
+      return [x, y];
+    }
+    
+    function draw(e) {
+      if (!isDrawing) return;
+      const [x, y] = getPos(e);
+      
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = colorPicker.value;
+      ctx.lineWidth = brushSize.value;
+      
+      if (mode === 'brush') {
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      } else if (mode === 'spray') {
+        for (let i = 0; i < 10; i++) {
+          const offsetX = (Math.random() - 0.5) * brushSize.value * 3;
+          const offsetY = (Math.random() - 0.5) * brushSize.value * 3;
+          ctx.fillStyle = colorPicker.value;
+          ctx.globalAlpha = Math.random() * 0.5;
+          ctx.beginPath();
+          ctx.arc(x + offsetX, y + offsetY, Math.random() * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (mode === 'flow') {
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, brushSize.value * 2, 0, Math.PI * 2);
+        ctx.fillStyle = colorPicker.value;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      
+      [lastX, lastY] = [x, y];
+    }
+    
+    // History (undo)
+    function saveState() {
+      historyStep++;
+      history = history.slice(0, historyStep);
+      history.push(canvas.toDataURL());
+    }
+    
+    function undo() {
+      if (historyStep > 0) {
+        historyStep--;
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+        };
+        img.src = history[historyStep];
+      }
+    }
+    
+    // Clear canvas
+    function clearCanvas() {
+      ctx.fillStyle = '#14141f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      saveState();
+      addActivity('Canvas cleared', '#888');
+    }
+    
+    // Activity feed
+    function addActivity(text, color) {
+      const list = document.getElementById('activityList');
+      const item = document.createElement('div');
+      item.className = 'activity-item';
+      item.innerHTML = `
+        <span class="activity-time">just now</span>
+        <div class="activity-stroke" style="background: ${color};"></div>
+        <span>${text}</span>
+      `;
+      list.insertBefore(item, list.firstChild);
+      
+      // Keep only last 20
+      while (list.children.length > 20) {
+        list.removeChild(list.lastChild);
+      }
+    }
+    
+    // Event listeners
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); });
+    canvas.addEventListener('touchend', stopDrawing);
+    
+    document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'collective-canvas-' + Date.now() + '.png';
+      link.href = canvas.toDataURL();
+      link.click();
+      addActivity('Artwork saved!', '#4ecdc4');
+    });
+    
+    // Initialize history
+    saveState();
+    
+    // Background animation
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+    
+    const particles = [];
+    for (let i = 0; i < 50; i++) {
+      particles.push({
+        x: Math.random() * bgCanvas.width,
+        y: Math.random() * bgCanvas.height,
+        r: Math.random() * 2 + 1,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        color: ['#ff6b6b', '#4ecdc4', '#ffe66d'][Math.floor(Math.random() * 3)]
+      });
+    }
+    
+    function animateBg() {
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        
+        if (p.x < 0) p.x = bgCanvas.width;
+        if (p.x > bgCanvas.width) p.x = 0;
+        if (p.y < 0) p.y = bgCanvas.height;
+        if (p.y > bgCanvas.height) p.y = 0;
+        
+        bgCtx.beginPath();
+        bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = p.color;
+        bgCtx.globalAlpha = 0.3;
+        bgCtx.fill();
+        bgCtx.globalAlpha = 1;
+      });
+      
+      // Draw connections
+      particles.forEach((p1, i) => {
+        particles.slice(i + 1).forEach(p2 => {
+          const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+          if (dist < 150) {
+            bgCtx.beginPath();
+            bgCtx.moveTo(p1.x, p1.y);
+            bgCtx.lineTo(p2.x, p2.y);
+            bgCtx.strokeStyle = '#fff';
+            bgCtx.globalAlpha = 0.05 * (1 - dist / 150);
+            bgCtx.stroke();
+            bgCtx.globalAlpha = 1;
+          }
+        });
+      });
+      
+      requestAnimationFrame(animateBg);
+    }
+    animateBg();
+    
+    // Simulate collaborator activity
+    setInterval(() => {
+      if (Math.random() > 0.7) {
+        const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#c44dff'];
+        const names = ['Burcu', 'Erik', 'Mira', 'Sam'];
+        const name = names[Math.floor(Math.random() * names.length)];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        
+        // Random stroke on canvas
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, Math.random() * 20 + 5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.6;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        
+        addActivity(`${name} added a stroke`, color);
+      }
+    }, 5000);
+  </script>
+</body>
+</html>
